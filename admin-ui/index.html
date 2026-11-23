@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="pt" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SamTech - Admin</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <div class="login-screen" id="activationScreen" style="display:none">
+        <div class="login-box">
+            <h1>SamTech</h1>
+            <p class="subtitle" data-i18n="activation_title">تفعيل البرنامج</p>
+            <p style="font-size:13px;color:#7A6A5F;margin-bottom:20px" data-i18n="activation_hint">أدخل مفتاح التفعيل الذي حصلت عليه من المطور.</p>
+            <div class="form-group">
+                <label data-i18n="activation_key">مفتاح التفعيل</label>
+                <textarea id="activationKey" rows="5" style="font-family:monospace;font-size:11px;width:100%;padding:10px;border:2px solid #E5DDD5;border-radius:8px"></textarea>
+            </div>
+            <button class="btn btn-primary" onclick="activateProgram()" data-i18n="activate">تفعيل</button>
+            <p id="activationError" style="color:#E53935;font-size:13px;margin-top:12px;display:none"></p>
+        </div>
+    </div>
+
+    <div class="login-screen" id="loginScreen" style="display:none">
+        <div class="login-box">
+            <h1>SamTech</h1>
+            <p class="subtitle" data-i18n="admin_panel">لوحة تحكم المالك</p>
+            <form id="loginForm">
+                <div class="form-group">
+                    <label data-i18n="email">البريد الإلكتروني</label>
+                    <input type="email" id="loginEmail" required>
+                </div>
+                <div class="form-group">
+                    <label data-i18n="password">كلمة المرور</label>
+                    <input type="password" id="loginPassword" required>
+                </div>
+                <button type="submit" class="btn btn-primary" data-i18n="login">تسجيل الدخول</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="app-layout" id="appLayout">
+        <aside class="sidebar">
+            <div class="logo">SamTech</div>
+            <nav>
+                <a data-page="dashboard" class="active" data-i18n="dashboard">لوحة التحكم</a>
+                <a data-page="products" data-i18n="products">المنتجات</a>
+                <a data-page="inventory" data-i18n="inventory">المخزون <span id="lowStockBadge" style="background:#E53935;color:white;border-radius:10px;padding:2px 8px;font-size:11px;margin-inline-start:6px;display:none">0</span></a>
+                <a data-page="sellers" data-i18n="sellers">البائعون</a>
+                <a data-page="sales" data-i18n="sales">المبيعات</a>
+                <a data-page="reports" data-i18n="reports">التقارير</a>
+                <a data-page="cashclosing" data-i18n="cash_closing">إغلاق الصندوق</a>
+                <a data-page="settings" data-i18n="settings">الإعدادات</a>
+                <a id="logoutBtn" data-i18n="logout">تسجيل الخروج</a>
+            </nav>
+        </aside>
+
+        <main class="main-content">
+            <section id="page-dashboard" class="page">
+                <div class="page-header"><h2 data-i18n="dashboard">لوحة التحكم</h2></div>
+                <div class="stats-grid">
+                    <div class="stat-card"><div class="stat-value" id="statProducts">0</div><div class="stat-label" data-i18n="products">المنتجات</div></div>
+                    <div class="stat-card"><div class="stat-value" id="statSales">0</div><div class="stat-label" data-i18n="sales">المبيعات</div></div>
+                    <div class="stat-card"><div class="stat-value" id="statRevenue">R$ 0</div><div class="stat-label" data-i18n="revenue">الإيرادات</div></div>
+                    <div class="stat-card"><div class="stat-value" id="statSellers">0</div><div class="stat-label" data-i18n="sellers">البائعون</div></div>
+                    <div class="stat-card" style="border-inline-start:4px solid #E53935"><div class="stat-value" id="statLowStock" style="color:#E53935">0</div><div class="stat-label" data-i18n="low_stock">مخزون منخفض</div></div>
+                </div>
+                
+                <div id="lowStockAlert" class="card" style="display:none;border-inline-start:4px solid #E53935;background:#FEF2F2">
+                    <h3 style="color:#E53935;margin-bottom:12px">⚠️ <span data-i18n="low_stock_alert">منتجات تحتاج إعادة تعبئة</span></h3>
+                    <div id="lowStockList"></div>
+                </div>
+            </section>
+
+            <section id="page-products" class="page" style="display:none">
+                <div class="page-header">
+                    <h2 data-i18n="products">المنتجات</h2>
+                    <button class="btn btn-primary" style="width:auto" onclick="openProductModal()" data-i18n="add_product">إضافة منتج</button>
+                </div>
+                <table>
+                    <thead><tr>
+                        <th data-i18n="name">الاسم</th>
+                        <th data-i18n="brand">الماركة</th>
+                        <th data-i18n="price">السعر</th>
+                        <th data-i18n="quantity">الكمية</th>
+                        <th data-i18n="actions">إجراءات</th>
+                    </tr></thead>
+                    <tbody id="productsTable"></tbody>
+                </table>
+            </section>
+
+            <section id="page-inventory" class="page" style="display:none">
+                <div class="page-header"><h2 data-i18n="inventory">المخزون</h2></div>
+                <table>
+                    <thead><tr>
+                        <th data-i18n="product">المنتج</th>
+                        <th data-i18n="full_boxes">عبوات كاملة</th>
+                        <th data-i18n="open_boxes">عبوات مفتوحة</th>
+                        <th data-i18n="min_stock">الحد الأدنى</th>
+                        <th data-i18n="actions">إجراءات</th>
+                    </tr></thead>
+                    <tbody id="inventoryTable"></tbody>
+                </table>
+            </section>
+
+            <section id="page-sellers" class="page" style="display:none">
+                <div class="page-header">
+                    <h2 data-i18n="sellers">البائعون</h2>
+                    <button class="btn btn-primary" style="width:auto" onclick="openSellerModal()" data-i18n="add_seller">إضافة بائع</button>
+                </div>
+                <table>
+                    <thead><tr>
+                        <th data-i18n="name">الاسم</th>
+                        <th data-i18n="pin">PIN</th>
+                        <th data-i18n="status">الحالة</th>
+                        <th data-i18n="actions">إجراءات</th>
+                    </tr></thead>
+                    <tbody id="sellersTable"></tbody>
+                </table>
+            </section>
+
+            <section id="page-sales" class="page" style="display:none">
+                <div class="page-header"><h2 data-i18n="sales">المبيعات</h2></div>
+                <table>
+                    <thead><tr>
+                        <th>#</th>
+                        <th data-i18n="seller">البائع</th>
+                        <th data-i18n="customer">العميل</th>
+                        <th data-i18n="items_count">عدد المنتجات</th>
+                        <th data-i18n="total">المجموع</th>
+                        <th data-i18n="date">التاريخ</th>
+                        <th data-i18n="status">الحالة</th>
+                        <th data-i18n="actions">إجراءات</th>
+                    </tr></thead>
+                    <tbody id="salesTable"></tbody>
+                </table>
+            </section>
+
+            <section id="page-reports" class="page" style="display:none">
+                <div class="page-header"><h2 data-i18n="reports">التقارير</h2></div>
+                <div class="stats-grid">
+                    <div class="stat-card"><div class="stat-value" id="reportToday">R$ 0</div><div class="stat-label" data-i18n="today_sales">مبيعات اليوم</div></div>
+                    <div class="stat-card"><div class="stat-value" id="reportWeek">R$ 0</div><div class="stat-label" data-i18n="week_sales">مبيعات الأسبوع</div></div>
+                    <div class="stat-card"><div class="stat-value" id="reportMonth">R$ 0</div><div class="stat-label" data-i18n="month_sales">مبيعات الشهر</div></div>
+                </div>
+                <div class="card">
+                    <h3 style="margin-bottom:16px" data-i18n="top_products">أكثر المنتجات مبيعاً</h3>
+                    <table>
+                        <thead><tr>
+                            <th data-i18n="product">المنتج</th>
+                            <th data-i18n="quantity">الكمية</th>
+                            <th data-i18n="total">المجموع</th>
+                        </tr></thead>
+                        <tbody id="topProductsTable"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section id="page-cashclosing" class="page" style="display:none">
+                <div class="page-header"><h2 data-i18n="cash_closing">إغلاق الصندوق</h2></div>
+                <div class="card" style="margin-bottom:20px">
+                    <div class="form-group" style="margin-bottom:0">
+                        <label data-i18n="closing_date">تاريخ الإغلاق</label>
+                        <input type="date" id="closingDate" onchange="loadCashSummary()">
+                    </div>
+                </div>
+                <div class="stats-grid">
+                    <div class="stat-card"><div class="stat-value" id="cashTotalSales">R$ 0</div><div class="stat-label" data-i18n="total_sales">إجمالي المبيعات</div></div>
+                    <div class="stat-card"><div class="stat-value" id="cashCount">0</div><div class="stat-label" data-i18n="transactions">عدد العمليات</div></div>
+                    <div class="stat-card"><div class="stat-value" id="cashCancelled">R$ 0</div><div class="stat-label" data-i18n="cancelled_sales">المبيعات الملغاة</div></div>
+                </div>
+                <div class="card" style="margin-bottom:20px">
+                    <h3 style="margin-bottom:16px" data-i18n="by_payment">حسب طريقة الدفع</h3>
+                    <table>
+                        <thead><tr><th data-i18n="payment">طريقة الدفع</th><th data-i18n="count">العدد</th><th data-i18n="total">المجموع</th></tr></thead>
+                        <tbody id="cashPaymentTable"></tbody>
+                    </table>
+                </div>
+                <div class="card" style="margin-bottom:20px">
+                    <h3 style="margin-bottom:16px" data-i18n="by_seller">حسب البائع</h3>
+                    <table>
+                        <thead><tr><th data-i18n="seller">البائع</th><th data-i18n="count">العدد</th><th data-i18n="total">المجموع</th></tr></thead>
+                        <tbody id="cashSellerTable"></tbody>
+                    </table>
+                </div>
+                <div class="card" style="margin-bottom:20px">
+                    <h3 style="margin-bottom:16px" data-i18n="cash_count">عدّ النقدية</h3>
+                    <div class="form-group">
+                        <label data-i18n="expected_cash">النقدية المتوقعة (Dinheiro)</label>
+                        <input type="text" id="expectedCash" readonly style="background:#f5f5f5">
+                    </div>
+                    <div class="form-group">
+                        <label data-i18n="counted_cash">النقدية المعدودة</label>
+                        <input type="number" step="0.01" id="countedCash" value="0" oninput="calcDifference()">
+                    </div>
+                    <div class="form-group">
+                        <label data-i18n="difference">الفرق</label>
+                        <input type="text" id="cashDifference" readonly style="font-weight:700;font-size:18px">
+                    </div>
+                    <div class="form-group">
+                        <label data-i18n="notes">ملاحظات</label>
+                        <textarea id="cashNotes" rows="3" style="width:100%;padding:12px;border:2px solid #E5DDD5;border-radius:10px;font-family:inherit"></textarea>
+                    </div>
+                    <div style="display:flex;gap:10px;flex-wrap:wrap">
+                        <button id="closeCashBtn" class="btn btn-primary" style="width:auto" onclick="closeCashRegister()" data-i18n="close_cash">إغلاق الصندوق</button>
+                        <button class="btn btn-success" style="width:auto" onclick="printCashReport()" data-i18n="print_report">طباعة التقرير</button>
+                    </div>
+                </div>
+                <div class="card">
+                    <h3 style="margin-bottom:16px" data-i18n="closing_history">سجل الإغلاقات</h3>
+                    <table>
+                        <thead><tr><th data-i18n="date">التاريخ</th><th data-i18n="total">المجموع</th><th data-i18n="difference">الفرق</th></tr></thead>
+                        <tbody id="cashHistoryTable"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section id="page-settings" class="page" style="display:none">
+                <div class="page-header"><h2 data-i18n="settings">الإعدادات</h2></div>
+                <div class="card">
+                    <div class="form-group">
+                        <label data-i18n="store_name">اسم المتجر</label>
+                        <input type="text" id="settingStoreName">
+                    </div>
+                    <div class="form-group">
+                        <label data-i18n="language">اللغة</label>
+                        <select id="settingLanguage" onchange="setLanguage(this.value)">
+                            <option value="ar">العربية</option>
+                            <option value="pt">Português</option>
+                            <option value="en">English</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label><input type="checkbox" id="settingNfEnabled" style="width:auto"> <span data-i18n="nf_enabled">تفعيل الفاتورة الإلكترونية</span></label>
+                    </div>
+                    <button class="btn btn-primary" style="width:auto" onclick="saveSettings()" data-i18n="save">حفظ</button>
+                    <button class="btn btn-success" style="width:auto" onclick="backupDatabase()" data-i18n="backup">نسخ احتياطي</button>
+                    <button class="btn btn-danger" style="width:auto" onclick="restoreDatabase()" data-i18n="restore">استعادة نسخة احتياطية</button>
+                    <input type="file" id="restoreFile" accept=".db" style="display:none" onchange="performRestore(this)">
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <div class="modal-overlay" id="productModal">
+        <div class="modal">
+            <h3 id="productModalTitle" data-i18n="add_product">إضافة منتج</h3>
+            <input type="hidden" id="productId">
+            <input type="hidden" id="productImageUrl">
+            <div class="form-group"><label data-i18n="name">الاسم</label><input type="text" id="productName" required></div>
+            <div class="form-group"><label data-i18n="brand">الماركة</label><input type="text" id="productBrand"></div>
+            <div class="form-group">
+                <label data-i18n="parent_product">المنتج الرئيسي (اختياري)</label>
+                <select id="productParent"><option value="">—</option></select>
+            </div>
+            <div class="form-group">
+                <label data-i18n="image">صورة المنتج</label>
+                <input type="file" id="productImageFile" accept="image/*" onchange="uploadProductImage(this)">
+                <div id="productImagePreview" style="margin-top:8px"></div>
+            </div>
+            <div class="form-group"><label data-i18n="price">سعر البيع</label><input type="number" step="0.01" id="productPrice"></div>
+            <div class="form-group"><label data-i18n="cost">سعر التكلفة</label><input type="number" step="0.01" id="productCost"></div>
+            <div class="form-group"><label data-i18n="quantity">الكمية الأولية</label><input type="number" id="productQuantity"></div>
+            <div class="form-group"><label data-i18n="min_stock">الحد الأدنى للمخزون</label><input type="number" id="productMinStock" value="5"></div>
+            <div class="modal-actions">
+                <button class="btn" onclick="closeModal('productModal')" data-i18n="cancel">إلغاء</button>
+                <button class="btn btn-primary" style="width:auto" onclick="saveProduct()" data-i18n="save">حفظ</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="sellerModal">
+        <div class="modal">
+            <h3 id="sellerModalTitle" data-i18n="add_seller">إضافة بائع</h3>
+            <input type="hidden" id="sellerId">
+            <div class="form-group"><label data-i18n="name">الاسم</label><input type="text" id="sellerName" required></div>
+            <div class="form-group"><label data-i18n="pin">PIN (4 أرقام)</label><input type="text" id="sellerPin" maxlength="6" required></div>
+            <div class="form-group">
+                <label data-i18n="language">اللغة</label>
+                <select id="sellerLanguage">
+                    <option value="ar">العربية</option>
+                    <option value="pt">Português</option>
+                    <option value="en">English</option>
+                </select>
+            </div>
+            <div class="modal-actions">
+                <button class="btn" onclick="closeModal('sellerModal')" data-i18n="cancel">إلغاء</button>
+                <button class="btn btn-primary" style="width:auto" onclick="saveSeller()" data-i18n="save">حفظ</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="saleDetailsModal">
+        <div class="modal" style="max-width:600px">
+            <h3 data-i18n="products_in_sale">المنتجات في هذه الفاتورة</h3>
+            <div id="saleDetailsInfo" style="margin-bottom:16px;color:#7A6A5F;font-size:14px"></div>
+            <table>
+                <thead><tr>
+                    <th data-i18n="product">المنتج</th>
+                    <th data-i18n="quantity">الكمية</th>
+                    <th data-i18n="unit_price">سعر الوحدة</th>
+                    <th data-i18n="subtotal">المجموع الفرعي</th>
+                </tr></thead>
+                <tbody id="saleDetailsTable"></tbody>
+            </table>
+            <div class="modal-actions">
+                <button class="btn" onclick="closeModal('saleDetailsModal')" data-i18n="cancel">إغلاق</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script src="i18n.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>

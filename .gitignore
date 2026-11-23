@@ -1,0 +1,15 @@
+node_modules/
+
+.env
+.env.*
+!.env.example
+
+license-private.pem
+license.lic
+server/license.lic
+server/data/
+server/uploads/
+
+*.db
+*.db-*
+*.log

@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="pt" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>SamTech - Vendas</title>
+    <link rel="stylesheet" href="/seller/style.css">
+</head>
+<body>
+
+    <div class="pin-screen" id="pinScreen">
+        <div class="pin-box">
+            <h1>SamTech</h1>
+            <p class="subtitle" data-i18n="seller_login">دخول البائع</p>
+            <div class="pin-display" id="pinDisplay">
+                <div class="pin-dot"></div>
+                <div class="pin-dot"></div>
+                <div class="pin-dot"></div>
+                <div class="pin-dot"></div>
+            </div>
+            <div class="pin-keypad" id="pinKeypad"></div>
+            <div style="margin-top:16px">
+                <select id="sellerLangSelect" onchange="setLanguage(this.value)" style="width:100%;padding:8px;border-radius:8px;border:1px solid #E5DDD5;font-family:inherit;color:#2C1810;background:#fff">
+                    <option value="ar" style="color:#2C1810;background:#fff">🇸🇦 العربية</option>
+                    <option value="pt" style="color:#2C1810;background:#fff">🇧🇷 Português</option>
+                    <option value="en" style="color:#2C1810;background:#fff">🇺🇸 English</option>
+                </select>
+            </div>
+        </div>
+    </div>
+
+    <div class="seller-app" id="sellerApp">
+        <div class="seller-header">
+            <span class="name" id="sellerName">-</span>
+            <div style="display:flex;align-items:center;gap:8px">
+                <select id="sellerLangSelectHeader" onchange="setLanguage(this.value)" style="padding:6px 8px;border-radius:6px;border:none;font-family:inherit;font-size:12px;background:rgba(255,255,255,0.2);color:white;cursor:pointer">
+                    <option value="ar" style="color:#2C1810;background:#fff">🇸🇦 AR</option>
+                    <option value="pt" style="color:#2C1810;background:#fff">🇧🇷 PT</option>
+                    <option value="en" style="color:#2C1810;background:#fff">🇺🇸 EN</option>
+                </select>
+                <button class="logout-btn" onclick="logout()" data-i18n="logout">خروج</button>
+            </div>
+        </div>
+
+        <div class="search-bar">
+            <input type="text" id="searchInput" placeholder="بحث عن عطر..." data-i18n-placeholder="search">
+        </div>
+
+        <div class="products-list" id="productsList"></div>
+
+        <div class="cart-bar" id="cartBar" style="display:none">
+            <div class="cart-total" id="cartTotal">R$ 0.00</div>
+            <button class="cart-btn" onclick="openCheckout()" data-i18n="checkout">إتمام البيع</button>
+        </div>
+    </div>
+
+    <!-- نافذة إتمام البيع -->
+    <div class="modal-overlay" id="checkoutModal">
+        <div class="modal">
+            <div id="checkoutHeaderRow" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:8px">
+                <h3 id="checkoutTitle" data-i18n="checkout" style="margin:0">إتمام البيع</h3>
+                <button id="addProductBtn" onclick="continueShopping()" style="background:var(--success);color:white;border:none;padding:8px 12px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;white-space:nowrap">
+                    ＋ <span data-i18n="add_product">إضافة</span>
+                </button>
+                <button id="backBtn" onclick="backToCart()" style="display:none;background:var(--primary);color:white;border:none;padding:8px 12px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;white-space:nowrap">
+                    ← <span data-i18n="back">رجوع</span>
+                </button>
+            </div>
+            <div id="cartItemsList"></div>
+            
+            <div class="form-group" style="margin-top:16px">
+                <label data-i18n="customer">اسم العميل (اختياري)</label>
+                <input type="text" id="customerName">
+            </div>
+            <div class="form-group">
+                <label data-i18n="phone">رقم الهاتف (واتساب)</label>
+                <input type="tel" id="customerPhone" placeholder="+55 11 98765-4321">
+            </div>
+            <div class="form-group">
+                <label data-i18n="cpf_optional">CPF (اختياري)</label>
+                <input type="text" id="customerCpf">
+            </div>
+            <div class="form-group">
+                <label data-i18n="cep_optional">CEP (اختياري)</label>
+                <input type="text" id="customerCep">
+            </div>
+            <div class="form-group">
+                <label data-i18n="address">العنوان (اختياري)</label>
+                <input type="text" id="customerAddress">
+            </div>
+            <div class="form-group">
+                <label data-i18n="frete">الشحن (R$)</label>
+                <input type="number" step="0.01" id="frete" value="0">
+            </div>
+            <div class="form-group">
+                <label data-i18n="payment">طريقة الدفع</label>
+                <select id="paymentMethod" style="color:#2C1810;background:#fff">
+                    <option value="dinheiro" style="color:#2C1810;background:#fff">Dinheiro</option>
+                    <option value="cartao" style="color:#2C1810;background:#fff">Cartão</option>
+                    <option value="pix" style="color:#2C1810;background:#fff">PIX</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>
+                    <input type="checkbox" id="nfRequested" style="width:auto">
+                    <span data-i18n="issue_invoice">إصدار فاتورة</span>
+                </label>
+            </div>
+            <div class="modal-actions">
+                <button class="btn" style="background:var(--border)" onclick="cancelCheckout()" data-i18n="cancel">إلغاء</button>
+                <button class="btn btn-success" onclick="confirmSale()" data-i18n="confirm_sale">تأكيد البيع</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- نافذة الفاتورة -->
+    <div class="modal-overlay" id="receiptModal">
+        <div class="modal" style="max-width:480px">
+            <h3 data-i18n="receipt" style="text-align:center;margin-bottom:12px">الفاتورة</h3>
+            <div id="receiptPaper" class="receipt-paper"></div>
+            <div class="modal-actions" style="flex-direction:column;gap:10px;margin-top:16px">
+                <button class="btn btn-success" onclick="shareWhatsApp()" style="display:flex;align-items:center;justify-content:center;gap:8px">
+                    <span style="font-size:20px">📱</span> <span data-i18n="share_whatsapp">مشاركة عبر واتساب</span>
+                </button>
+                <button class="btn btn-primary" onclick="printReceiptFromModal()" style="display:flex;align-items:center;justify-content:center;gap:8px">
+                    <span style="font-size:20px">🖨️</span> <span data-i18n="print_receipt">طباعة</span>
+                </button>
+                <button class="btn" style="background:var(--border)" onclick="closeReceiptAndReset()" data-i18n="new_sale">
+                    بيع جديد
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script src="/seller/i18n.js"></script>
+    <script src="/seller/app.js"></script>
+</body>
+</html>
