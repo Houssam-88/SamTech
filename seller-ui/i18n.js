@@ -8,7 +8,7 @@ async function loadLanguage(lang) {
         return;
     }
     try {
-        const res = await fetch(`/seller/locales/${lang}.json`);
+        const res = await fetch(`/seller/locales/${lang}.json?v=20261125-1`);
         if (!res.ok) throw new Error('Failed to load');
         translations[lang] = await res.json();
         currentLang = lang;
@@ -34,10 +34,10 @@ function applyLanguage() {
     document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
         el.placeholder = t(el.getAttribute('data-i18n-placeholder'));
     });
-    
-    // تحديث قيمة مبدّل اللغة
     const sel = document.getElementById('sellerLangSelect');
     if (sel) sel.value = currentLang;
+    const headerSel = document.getElementById('sellerMenuLanguage');
+    if (headerSel) headerSel.value = currentLang;
 }
 
 function setLanguage(lang) {

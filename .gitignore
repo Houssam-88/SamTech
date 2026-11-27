@@ -1,10 +1,13 @@
 node_modules/
+release/
+.android-build/
 
 .env
 .env.*
 !.env.example
 
 license-private.pem
+generate-key.js
 license.lic
 server/license.lic
 server/data/
@@ -13,3 +16,4 @@ server/uploads/
 *.db
 *.db-*
 *.log
+.andromity/

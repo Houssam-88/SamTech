@@ -1,0 +1,12 @@
+{
+  "appId": "com.samtech.seller",
+  "appName": "SamTech",
+  "webDir": "www",
+  "server": {
+    "cleartext": true,
+    "allowNavigation": ["*"]
+  },
+  "android": {
+    "allowMixedContent": true
+  }
+}

@@ -5,8 +5,8 @@ const fs = require('fs');
 const path = require('path');
 const getMachineId = require('../machine-id');
 
-const PUBLIC_KEY = fs.readFileSync(path.join(__dirname, '..', 'license-public.pem'), 'utf8');
-const LICENSE_FILE = path.join(__dirname, '..', 'license.lic');
+const PUBLIC_KEY = fs.readFileSync(process.env.SAMTECH_LICENSE_PUBLIC_KEY || path.join(__dirname, '..', 'license-public.pem'), 'utf8');
+const LICENSE_FILE = process.env.SAMTECH_LICENSE_FILE || path.join(__dirname, '..', 'license.lic');
 
 // التحقق من حالة التفعيل
 router.get('/status', (req, res) => {

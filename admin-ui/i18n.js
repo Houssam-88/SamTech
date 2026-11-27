@@ -8,7 +8,7 @@ async function loadLanguage(lang) {
         return;
     }
     try {
-        const res = await fetch(`/locales/${lang}.json`);
+        const res = await fetch(`/locales/${lang}.json?v=20261125-4`);
         if (!res.ok) throw new Error('Failed to load');
         translations[lang] = await res.json();
         currentLang = lang;

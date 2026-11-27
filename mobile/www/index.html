@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#6d3b20">
+  <title>SamTech Vendedor</title>
+  <style>
+    :root { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #2c1810; background: #f6f1eb; }
+    * { box-sizing: border-box; }
+    body { min-height: 100vh; margin: 0; display: grid; place-items: center; padding: 24px; padding-top: max(24px, env(safe-area-inset-top)); padding-bottom: max(24px, env(safe-area-inset-bottom)); }
+    main { width: min(100%, 420px); padding: 28px; border-radius: 20px; background: white; box-shadow: 0 12px 36px #2c18101c; }
+    h1 { margin: 0; color: #6d3b20; font-size: 28px; }
+    p { line-height: 1.55; color: #75665e; }
+    label { display: block; margin: 22px 0 8px; font-size: 14px; font-weight: 650; }
+    input { width: 100%; min-height: 50px; padding: 12px 14px; border: 1px solid #ddcfc4; border-radius: 10px; font: inherit; font-size: 16px; direction: ltr; }
+    button { width: 100%; min-height: 50px; margin-top: 14px; border: 0; border-radius: 10px; background: #6d3b20; color: white; font: inherit; font-weight: 650; }
+    button.secondary { border: 1px solid #6d3b20; background: white; color: #6d3b20; }
+    button:disabled { opacity: .65; }
+    #status { min-height: 24px; margin-bottom: 0; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>SamTech</h1>
+    <p>اتصل بخادم المحل لفتح شاشة البائع. أدخل عنوان الكمبيوتر الذي يشغّل SamTech، مثل: <bdi>http://192.168.1.20:3000</bdi></p>
+    <button id="scanQrButton" class="secondary" type="button">مسح رمز QR بالكاميرا</button>
+    <p style="margin-bottom:0">أو أدخل العنوان يدويًا</p>
+    <form id="connectForm">
+      <label for="serverAddress">عنوان خادم المحل</label>
+      <input id="serverAddress" type="url" inputmode="url" autocomplete="url" placeholder="http://192.168.1.20:3000" required>
+      <button id="connectButton" type="submit">اتصال</button>
+    </form>
+    <p id="status" role="status" aria-live="polite"></p>
+  </main>
+  <script src="qr-scan.js"></script>
+  <script>
+    const addressInput = document.getElementById('serverAddress');
+    const statusText = document.getElementById('status');
+    const connectButton = document.getElementById('connectButton');
+    const savedAddress = localStorage.getItem('samtechServerAddress');
+    if (savedAddress) addressInput.value = savedAddress;
+
+    function normalizeAddress(value) {
+      const url = new URL(value.trim());
+      if (!['http:', 'https:'].includes(url.protocol)) throw new Error('استخدم عنوانًا يبدأ بـ http:// أو https://');
+      return url.origin;
+    }
+
+    async function connect(address) {
+      connectButton.disabled = true;
+      statusText.textContent = 'جارٍ الاتصال بالخادم…';
+      try {
+        const response = await fetch(`${address}/api/health`, { cache: 'no-store' });
+        if (!response.ok) throw new Error('تعذر الاتصال. تحقق من العنوان واتصال الهاتف بشبكة المحل.');
+        const health = await response.json();
+        if (health.status !== 'ok') throw new Error('استجابة الخادم غير متوقعة.');
+        localStorage.setItem('samtechServerAddress', address);
+        window.location.replace(`${address}/seller`);
+      } catch (error) {
+        statusText.textContent = error.message.includes('Failed to fetch')
+          ? 'تعذر الاتصال. تأكد أن الهاتف والكمبيوتر على شبكة Wi-Fi نفسها وأن الخادم يعمل.'
+          : error.message;
+        connectButton.disabled = false;
+      }
+    }
+
+    document.getElementById('connectForm').addEventListener('submit', (event) => {
+      event.preventDefault();
+      try { connect(normalizeAddress(addressInput.value)); }
+      catch (error) { statusText.textContent = error.message || 'أدخل عنوان الخادم بشكل صحيح.'; }
+    });
+
+    document.getElementById('scanQrButton').addEventListener('click', async () => {
+      const scanButton = document.getElementById('scanQrButton');
+      scanButton.disabled = true;
+      statusText.textContent = 'افتح الكاميرا ووجّهها إلى رمز QR في صفحة إعدادات المالك.';
+      try {
+        if (typeof window.scanSamtechServerQr !== 'function') throw new Error('ميزة المسح متوفرة داخل تطبيق Android أو iPhone فقط.');
+        const qrValue = await window.scanSamtechServerQr();
+        if (!qrValue) throw new Error('لم يتم التقاط رمز. حاول مرة أخرى.');
+        const address = normalizeAddress(qrValue);
+        addressInput.value = address;
+        await connect(address);
+      } catch (error) {
+        statusText.textContent = error.message || 'تعذر مسح الرمز. حاول مرة أخرى.';
+      } finally {
+        scanButton.disabled = false;
+      }
+    });
+
+    if (savedAddress) {
+      try { connect(normalizeAddress(savedAddress)); }
+      catch (_) { localStorage.removeItem('samtechServerAddress'); }
+    }
+  </script>
+</body>
+</html>

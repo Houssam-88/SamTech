@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">SamTech</string>
+    <string name="title_activity_main">SamTech</string>
+    <string name="package_name">com.samtech.seller</string>
+    <string name="custom_url_scheme">com.samtech.seller</string>
+</resources>

@@ -2,8 +2,35 @@ const express = require('express');
 const router = express.Router();
 const fs = require('fs');
 const path = require('path');
+const os = require('os');
+const QRCode = require('qrcode');
 const db = require('../db');
 const { authMiddleware } = require('./auth');
+
+router.get('/mobile-connect', authMiddleware, async (req, res) => {
+    if (req.user.role !== 'owner') return res.status(403).json({ error: 'forbidden' });
+    try {
+        const interfaces = os.networkInterfaces();
+        const candidates = Object.entries(interfaces).flatMap(([name, items]) =>
+            (items || [])
+                .filter((item) => (item.family === 'IPv4' || item.family === 4) && !item.internal &&
+                    typeof item.address === 'string' && !item.address.startsWith('169.254.'))
+                .map((item) => ({ name, address: item.address }))
+        );
+        // Prefer the real Wi-Fi adapter so virtual adapters (Docker/VPN) do not
+        // produce a QR code that the phone cannot reach.
+        const wifiCandidate = candidates.find(({ name }) => /wi-?fi|wlan|wireless/i.test(name));
+        const address = (wifiCandidate || candidates[0])?.address;
+        if (!address) return res.json({ codes: [] });
+
+        const url = `http://${address}:${process.env.PORT || 3000}`;
+        const qr = await QRCode.toDataURL(url, { width: 260, margin: 2, errorCorrectionLevel: 'M' });
+        res.json({ codes: [{ address, url, qr }] });
+    } catch (error) {
+        console.error('Unable to create seller app QR codes:', error);
+        res.status(500).json({ error: 'mobile_qr_unavailable', details: error.message });
+    }
+});
 
 // جلب إعدادات المتجر
 router.get('/store', authMiddleware, (req, res) => {
@@ -27,8 +54,9 @@ router.post('/backup', authMiddleware, (req, res) => {
     if (req.user.role !== 'owner') return res.status(403).json({ error: 'غير مصرح' });
     
     try {
-        const dbPath = path.join(__dirname, '..', 'data', 'lelsam.db');
-        const backupDir = path.join(__dirname, '..', 'data', 'backups');
+        const dataDir = process.env.SAMTECH_DATA_DIR || path.join(__dirname, '..', 'data');
+        const dbPath = path.join(dataDir, 'lelsam.db');
+        const backupDir = path.join(dataDir, 'backups');
         if (!fs.existsSync(backupDir)) fs.mkdirSync(backupDir, { recursive: true });
         
         const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
@@ -52,8 +80,9 @@ router.post('/restore', authMiddleware, express.raw({ type: 'application/octet-s
             return res.status(400).json({ error: 'لم يتم إرسال ملف' });
         }
         
-        const dbPath = path.join(__dirname, '..', 'data', 'lelsam.db');
-        const backupDir = path.join(__dirname, '..', 'data', 'backups');
+        const dataDir = process.env.SAMTECH_DATA_DIR || path.join(__dirname, '..', 'data');
+        const dbPath = path.join(dataDir, 'lelsam.db');
+        const backupDir = path.join(dataDir, 'backups');
         if (!fs.existsSync(backupDir)) fs.mkdirSync(backupDir, { recursive: true });
         
         // احتفظ بنسخة من قاعدة البيانات الحالية قبل الاستبدال

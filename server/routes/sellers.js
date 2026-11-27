@@ -9,7 +9,7 @@ router.get('/', authMiddleware, (req, res) => {
     
     const sellers = db.prepare(`
         SELECT id, name, pin, active, language, created_at
-        FROM users WHERE store_id = ? AND role = 'seller'
+        FROM users WHERE store_id = ? AND role = 'seller' AND active = 1
         ORDER BY name
     `).all(req.user.store_id);
     res.json(sellers);
@@ -21,13 +21,13 @@ router.post('/', authMiddleware, (req, res) => {
     
     const { name, pin, language } = req.body;
     
-    if (!pin || pin.length < 4) {
-        return res.status(400).json({ error: 'PIN يجب أن يكون 4 أرقام على الأقل' });
+    if (typeof pin !== 'string' || !/^\d{4,}$/.test(pin)) {
+        return res.status(400).json({ error: 'pin_min_length' });
     }
     
     // التأكد أن PIN غير مستخدم
-    const existing = db.prepare('SELECT id FROM users WHERE pin = ?').get(pin);
-    if (existing) return res.status(400).json({ error: 'PIN مستخدم بالفعل' });
+    const existing = db.prepare("SELECT id FROM users WHERE pin = ? AND role = 'seller' AND active = 1").get(pin);
+    if (existing) return res.status(400).json({ error: 'pin_already_used' });
     
     const result = db.prepare(`
         INSERT INTO users (store_id, name, role, pin, language)

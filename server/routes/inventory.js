@@ -55,9 +55,9 @@ router.post('/:productId/open', authMiddleware, (req, res) => {
 // تعديل الأسعار
 router.put('/:productId/price', authMiddleware, (req, res) => {
     if (req.user.role !== 'owner') return res.status(403).json({ error: 'Forbidden' });
-    const { price_cost, price_sell } = req.body;
-    db.prepare(`UPDATE inventory SET price_cost = ?, price_sell = ?, updated_at = CURRENT_TIMESTAMP WHERE product_id = ?`)
-        .run(price_cost, price_sell, req.params.productId);
+    const { price_cost, price_sell, price_wholesale } = req.body;
+    db.prepare(`UPDATE inventory SET price_cost = ?, price_sell = ?, price_wholesale = ?, updated_at = CURRENT_TIMESTAMP WHERE product_id = ?`)
+        .run(price_cost, price_sell, price_wholesale || price_sell, req.params.productId);
     res.json({ success: true });
 });
 
